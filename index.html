@@ -1,23 +1,24 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-ZA">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Business Name | Tagline</title>
-  <meta name="description" content="One-sentence description of the business and where it serves.">
+  <title>CrimeWatch | South African safety information explorer</title>
+  <meta name="description" content="Explore South Africa's published SAPS crime statistics: compare provinces, see trends, filter by crime category, compare reporting periods and download reports.">
 
   <!-- DEMO ONLY: keeps the concept site out of search engines. Remove when going live. -->
   <meta name="robots" content="noindex, nofollow">
 
-  <meta property="og:title" content="Business Name">
-  <meta property="og:description" content="One-sentence description of the business.">
+  <meta property="og:title" content="CrimeWatch: South African safety information explorer">
+  <meta property="og:description" content="Published SAPS crime statistics, made easy to explore, compare and download.">
   <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0e2233">
 
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="css/styles.css">
 </head>
@@ -26,12 +27,14 @@
 
   <!-- DEMO ONLY: remove when the client signs -->
   <div class="demo-banner" role="note">
-    Concept preview designed for Business Name. Not the official site.
+    Concept preview for CrimeWatch. Figures shown are <strong>sample data</strong>, not official SAPS statistics.
   </div>
 
   <header class="site-header">
     <div class="container header-inner">
-      <a class="logo" href="#top" aria-label="Business Name home">Business&nbsp;Name</a>
+      <a class="logo" href="#top" aria-label="CrimeWatch home">
+        <span class="logo-mark" aria-hidden="true"></span><span>Crime<b>Watch</b></span>
+      </a>
 
       <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">
         <span class="nav-toggle-bar" aria-hidden="true"></span>
@@ -40,11 +43,12 @@
 
       <nav id="site-nav" class="site-nav" aria-label="Main">
         <ul>
-          <li><a href="#services">Services</a></li>
-          <li><a href="#about">About</a></li>
-          <li><a href="#gallery">Work</a></li>
-          <li><a href="#visit">Visit</a></li>
-          <li><a class="btn btn-small" href="#contact">Get in touch</a></li>
+          <li><a href="#explore">Explore</a></li>
+          <li><a href="#provinces">Provinces</a></li>
+          <li><a href="#trends">Trends</a></li>
+          <li><a href="#periods">Periods</a></li>
+          <li><a href="#data">About the data</a></li>
+          <li><a class="btn btn-small" href="#reports">Build a report</a></li>
         </ul>
       </nav>
     </div>
@@ -55,124 +59,171 @@
     <section class="hero" id="top">
       <div class="container hero-inner">
         <div class="hero-text">
-          <p class="eyebrow">City, Region</p>
-          <h1>A clear promise about what this business does best.</h1>
-          <p class="lead">One or two sentences that say who it's for and why they should choose it.</p>
+          <p class="eyebrow">South Africa · SAPS crime statistics</p>
+          <h1>Know the numbers behind <em>your</em> safety.</h1>
+          <p class="lead">CrimeWatch turns the crime statistics published by the South African Police Service into clear charts you can filter, compare across provinces and periods, and download as a report.</p>
           <div class="hero-actions">
-            <a class="btn" href="#contact">Primary action</a>
-            <a class="btn btn-ghost" href="#services">See services</a>
+            <a class="btn" href="#explore">Start exploring</a>
+            <a class="btn btn-ghost" href="#reports">Download a report</a>
           </div>
         </div>
-        <div class="hero-media">
-          <div class="placeholder-img" role="img" aria-label="Hero image placeholder">Hero image</div>
+        <div class="hero-kpis" id="hero-kpis" aria-live="polite">
+          <!-- filled by app.js -->
         </div>
       </div>
     </section>
 
-    <!-- SERVICES -->
-    <section class="section" id="services">
+    <!-- FILTER BAR (sticky, drives every chart) -->
+    <div class="filter-bar" id="filters">
+      <div class="container filter-inner">
+        <label class="field">
+          <span>Category</span>
+          <select id="f-category"></select>
+        </label>
+        <label class="field field-wide">
+          <span>Crime type</span>
+          <select id="f-type"></select>
+        </label>
+        <label class="field">
+          <span>Reporting period</span>
+          <select id="f-period"></select>
+        </label>
+        <fieldset class="field segmented">
+          <legend>Measure</legend>
+          <label><input type="radio" name="f-measure" value="rate" checked><span>Per 100 000</span></label>
+          <label><input type="radio" name="f-measure" value="count"><span>Cases</span></label>
+        </fieldset>
+      </div>
+    </div>
+
+    <!-- EXPLORE -->
+    <section class="section" id="explore">
       <div class="container">
         <div class="section-head">
-          <p class="eyebrow">What we do</p>
-          <h2>Services</h2>
+          <p class="eyebrow">Explore</p>
+          <h2 id="explore-title">Crime by province</h2>
+          <p class="muted" id="explore-sub"></p>
         </div>
-        <ul class="card-grid">
-          <li class="card reveal">
-            <h3>Service one</h3>
-            <p>Short, benefit-led description of this service.</p>
-          </li>
-          <li class="card reveal">
-            <h3>Service two</h3>
-            <p>Short, benefit-led description of this service.</p>
-          </li>
-          <li class="card reveal">
-            <h3>Service three</h3>
-            <p>Short, benefit-led description of this service.</p>
-          </li>
+        <div class="panel">
+          <div class="panel-head">
+            <span class="sample-tag">Sample data</span>
+            <button class="link-btn" data-table-toggle="explore-table" aria-expanded="false">Show as table</button>
+          </div>
+          <div class="chart" id="chart-provinces" role="img"></div>
+          <div class="table-wrap" id="explore-table" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROVINCES HEATMAP -->
+    <section class="section section-alt" id="provinces">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Compare provinces</p>
+          <h2>Where each province sits against the national rate</h2>
+          <p class="muted" id="heat-sub"></p>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <span class="sample-tag">Sample data</span>
+            <div class="legend-diverging" aria-hidden="true">
+              <span>Below national</span><i class="ramp"></i><span>Above national</span>
+            </div>
+          </div>
+          <div class="heatmap-scroll"><div id="heatmap"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRENDS -->
+    <section class="section" id="trends">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Visual trends</p>
+          <h2 id="trend-title">Ten years of change</h2>
+          <p class="muted">Pick up to four areas to compare. Hover the chart for exact values.</p>
+        </div>
+        <div class="chips" id="trend-chips" role="group" aria-label="Areas to compare"></div>
+        <div class="panel">
+          <div class="panel-head">
+            <span class="sample-tag">Sample data</span>
+            <button class="link-btn" data-table-toggle="trend-table" aria-expanded="false">Show as table</button>
+          </div>
+          <div class="chart" id="chart-trend"></div>
+          <div class="table-wrap" id="trend-table" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PERIODS -->
+    <section class="section section-alt" id="periods">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Compare reporting periods</p>
+          <h2>What changed between two years?</h2>
+        </div>
+        <div class="period-controls">
+          <label class="field"><span>Area</span><select id="p-area"></select></label>
+          <label class="field"><span>From</span><select id="p-from"></select></label>
+          <label class="field"><span>To</span><select id="p-to"></select></label>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <span class="sample-tag">Sample data</span>
+            <span class="muted small">Blue = fewer cases · Red = more cases</span>
+          </div>
+          <div class="table-wrap" id="period-table"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- REPORTS -->
+    <section class="section" id="reports">
+      <div class="container report-grid">
+        <form class="report-form" id="report-form">
+          <p class="eyebrow">Downloadable reports</p>
+          <h2>Build your own report</h2>
+          <p class="muted">Choose an area, a period and the categories you need. Download the figures as a spreadsheet-ready CSV, or print and save as PDF.</p>
+          <label class="field"><span>Area</span><select id="r-area"></select></label>
+          <label class="field"><span>Reporting period</span><select id="r-period"></select></label>
+          <fieldset class="checks" id="r-cats">
+            <legend>Categories</legend>
+          </fieldset>
+          <label class="check"><input type="checkbox" id="r-compare" checked> Compare with the previous year</label>
+          <div class="hero-actions">
+            <button type="button" class="btn" id="r-csv">Download CSV</button>
+            <button type="button" class="btn btn-ghost" id="r-print">Print / save PDF</button>
+          </div>
+        </form>
+        <article class="report-preview" id="report-preview" aria-label="Report preview"></article>
+      </div>
+    </section>
+
+    <!-- ABOUT THE DATA -->
+    <section class="section section-alt" id="data">
+      <div class="container split">
+        <div>
+          <p class="eyebrow">About the data</p>
+          <h2>Straight from the published record</h2>
+          <p>CrimeWatch is built on the crime statistics the South African Police Service publishes on <a href="https://www.saps.gov.za/services/crimestats.php" rel="noopener">saps.gov.za</a>: annual figures per financial year (April to March) and quarterly updates, grouped into the same crime categories SAPS uses.</p>
+          <p>Rates per 100 000 people let you compare provinces of very different sizes fairly. Case counts show the actual number of crimes recorded.</p>
+        </div>
+        <ul class="notes">
+          <li><strong>Recorded crime only.</strong> Figures count crimes reported to or detected by police, not every crime that happens.</li>
+          <li><strong>Police-action crimes</strong> (drugs, firearms, drunk driving) rise when policing increases, so a higher number isn't always worse.</li>
+          <li><strong>2020/21</strong> was shaped by COVID-19 lockdowns. Read changes around that year with care.</li>
+          <li class="note-demo"><strong>This concept uses sample figures.</strong> They show how the explorer works and are not SAPS data. The live version loads the official SAPS release tables.</li>
         </ul>
-      </div>
-    </section>
-
-    <!-- ABOUT -->
-    <section class="section section-alt" id="about">
-      <div class="container split">
-        <div class="placeholder-img reveal" role="img" aria-label="About image placeholder">About image</div>
-        <div class="reveal">
-          <p class="eyebrow">Our story</p>
-          <h2>About Business Name</h2>
-          <p>Use real, public information about the business: how it started, what makes it different, who runs it. Don't invent details.</p>
-          <p>A second short paragraph on values, approach or community.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- GALLERY -->
-    <section class="section" id="gallery">
-      <div class="container">
-        <div class="section-head">
-          <p class="eyebrow">Recent work</p>
-          <h2>Gallery</h2>
-        </div>
-        <div class="gallery">
-          <div class="placeholder-img reveal" role="img" aria-label="Gallery image placeholder">Image</div>
-          <div class="placeholder-img reveal" role="img" aria-label="Gallery image placeholder">Image</div>
-          <div class="placeholder-img reveal" role="img" aria-label="Gallery image placeholder">Image</div>
-          <div class="placeholder-img reveal" role="img" aria-label="Gallery image placeholder">Image</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- REVIEWS: real, public reviews only -->
-    <section class="section section-alt" id="reviews">
-      <div class="container">
-        <div class="section-head">
-          <p class="eyebrow">Kind words</p>
-          <h2>What customers say</h2>
-        </div>
-        <div class="card-grid">
-          <blockquote class="card quote reveal">
-            <p>[Real customer review goes here, with permission or from a public source]</p>
-            <footer>[Name, source]</footer>
-          </blockquote>
-          <blockquote class="card quote reveal">
-            <p>[Real customer review goes here, with permission or from a public source]</p>
-            <footer>[Name, source]</footer>
-          </blockquote>
-        </div>
-      </div>
-    </section>
-
-    <!-- VISIT -->
-    <section class="section" id="visit">
-      <div class="container split">
-        <div class="reveal">
-          <p class="eyebrow">Find us</p>
-          <h2>Visit</h2>
-          <address>
-            123 Street Name<br>
-            City, Postcode
-          </address>
-          <table class="hours">
-            <caption class="visually-hidden">Opening hours</caption>
-            <tbody>
-              <tr><th scope="row">Mon–Fri</th><td>9:00 – 17:00</td></tr>
-              <tr><th scope="row">Saturday</th><td>10:00 – 14:00</td></tr>
-              <tr><th scope="row">Sunday</th><td>Closed</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="placeholder-img map reveal" role="img" aria-label="Map placeholder">Map</div>
       </div>
     </section>
 
     <!-- CONTACT -->
     <section class="section cta" id="contact">
-      <div class="container cta-inner reveal">
-        <h2>Ready to get started?</h2>
-        <p>Call or email and we'll get back to you within one working day.</p>
+      <div class="container cta-inner">
+        <h2>Get notified when new statistics are released</h2>
+        <p>SAPS publishes quarterly. Leave your email and CrimeWatch will tell you when fresh numbers are in.</p>
         <div class="hero-actions">
-          <a class="btn btn-light" href="tel:+10000000000">Call 000 000 0000</a>
-          <a class="btn btn-ghost-light" href="mailto:hello@example.com">hello@example.com</a>
+          <a class="btn btn-light" href="mailto:hello@example.com?subject=CrimeWatch%20updates">[Contact email placeholder]</a>
         </div>
       </div>
     </section>
@@ -180,11 +231,15 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p>&copy; <span id="year"></span> Business Name</p>
-      <p class="muted">Concept site by Your Name</p>
+      <p>&copy; <span id="year"></span> CrimeWatch · Source: South African Police Service published crime statistics</p>
+      <p class="muted">Concept site by NokulungaH</p>
     </div>
   </footer>
 
+  <div class="tooltip" id="tooltip" role="status" hidden></div>
+
   <script src="js/main.js" defer></script>
+  <script src="js/data.js" defer></script>
+  <script src="js/app.js" defer></script>
 </body>
 </html>
