@@ -18,6 +18,20 @@
     trendAreas: ['ZA', 'GP', 'KZN', 'WC'],
     pFrom: last - 1, pTo: last, pArea: 'ZA',
   };
+  // Filter choices follow the visitor from page to page.
+  const STORE = 'cw-filters';
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE) || '{}');
+    if (saved.category === 'all' || catById(saved.category)) state.category = saved.category;
+    if (typeById(saved.type)) state.type = saved.type;
+    if (Number.isInteger(saved.period) && D.PERIODS[saved.period]) state.period = saved.period;
+    if (saved.measure === 'rate' || saved.measure === 'count') state.measure = saved.measure;
+  } catch (e) { /* storage unavailable: use defaults */ }
+  const saveFilters = () => {
+    try { localStorage.setItem(STORE, JSON.stringify({ category: state.category, type: state.type, period: state.period, measure: state.measure })); } catch (e) { /* ignore */ }
+  };
+  const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
+
   // Colour follows the area, never its rank: slot stays put until the area is removed.
   const SLOTS = ['--viz-s1', '--viz-s2', '--viz-s3', '--viz-s4'];
   const slotOf = { ZA: 0, GP: 1, KZN: 2, WC: 3 };
@@ -52,6 +66,7 @@
 
   /* ---------- Filters ---------- */
   function fillSelect(sel, options, selected) {
+    if (!sel) return;
     sel.innerHTML = options.map(([v, l]) => `<option value="${v}"${String(v) === String(selected) ? ' selected' : ''}>${esc(l)}</option>`).join('');
   }
   const periodOpts = D.PERIODS.map((p, i) => [i, p]).reverse();
@@ -68,11 +83,13 @@
   fillSelect($('f-period'), periodOpts, state.period);
   syncTypeSelect();
 
-  $('f-category').addEventListener('change', (e) => { state.category = e.target.value; syncTypeSelect(); renderAll(); });
-  $('f-type').addEventListener('change', (e) => { state.type = e.target.value; renderAll(); });
-  $('f-period').addEventListener('change', (e) => { state.period = +e.target.value; renderAll(); });
-  document.querySelectorAll('input[name="f-measure"]').forEach((r) =>
-    r.addEventListener('change', (e) => { state.measure = e.target.value; renderAll(); }));
+  on('f-category', 'change', (e) => { state.category = e.target.value; syncTypeSelect(); renderAll(); });
+  on('f-type', 'change', (e) => { state.type = e.target.value; renderAll(); });
+  on('f-period', 'change', (e) => { state.period = +e.target.value; renderAll(); });
+  document.querySelectorAll('input[name="f-measure"]').forEach((r) => {
+    r.checked = r.value === state.measure;
+    r.addEventListener('change', (e) => { state.measure = e.target.value; renderAll(); });
+  });
 
   document.querySelectorAll('[data-table-toggle]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -270,7 +287,7 @@
       return `<button type="button" class="chip" data-area="${a.id}" aria-pressed="${on}"${!on && full ? ' disabled' : ''}><span class="sw" ${sw}></span>${esc(a.name)}</button>`;
     }).join('');
   }
-  $('trend-chips').addEventListener('click', (e) => {
+  on('trend-chips', 'click', (e) => {
     const b = e.target.closest('.chip');
     if (!b || b.disabled) return;
     const id = b.dataset.area;
@@ -366,9 +383,9 @@
   fillSelect($('p-area'), areaOpts, state.pArea);
   fillSelect($('p-from'), periodOpts, state.pFrom);
   fillSelect($('p-to'), periodOpts, state.pTo);
-  $('p-area').addEventListener('change', (e) => { state.pArea = e.target.value; renderPeriods(); });
-  $('p-from').addEventListener('change', (e) => { state.pFrom = +e.target.value; renderPeriods(); });
-  $('p-to').addEventListener('change', (e) => { state.pTo = +e.target.value; renderPeriods(); });
+  on('p-area', 'change', (e) => { state.pArea = e.target.value; renderPeriods(); });
+  on('p-from', 'change', (e) => { state.pFrom = +e.target.value; renderPeriods(); });
+  on('p-to', 'change', (e) => { state.pTo = +e.target.value; renderPeriods(); });
 
   function changeCell(ch) {
     const w = Math.min(Math.abs(ch), 20) / 20 * 50; // ±20% or more fills one half of the bar
@@ -394,12 +411,12 @@
   const rep = { area: 'ZA', period: last, cats: D.CATEGORIES.map((c) => c.id), compare: true };
   fillSelect($('r-area'), areaOpts, rep.area);
   fillSelect($('r-period'), periodOpts, rep.period);
-  $('r-cats').insertAdjacentHTML('beforeend', D.CATEGORIES.map((c) =>
+  if ($('r-cats')) $('r-cats').insertAdjacentHTML('beforeend', D.CATEGORIES.map((c) =>
     `<label><input type="checkbox" value="${c.id}" checked> ${esc(c.name)}</label>`).join(''));
-  $('r-area').addEventListener('change', (e) => { rep.area = e.target.value; renderReport(); });
-  $('r-period').addEventListener('change', (e) => { rep.period = +e.target.value; renderReport(); });
-  $('r-compare').addEventListener('change', (e) => { rep.compare = e.target.checked; renderReport(); });
-  $('r-cats').addEventListener('change', () => {
+  on('r-area', 'change', (e) => { rep.area = e.target.value; renderReport(); });
+  on('r-period', 'change', (e) => { rep.period = +e.target.value; renderReport(); });
+  on('r-compare', 'change', (e) => { rep.compare = e.target.checked; renderReport(); });
+  on('r-cats', 'change', () => {
     rep.cats = [...$('r-cats').querySelectorAll('input:checked')].map((i) => i.value);
     renderReport();
   });
@@ -459,24 +476,49 @@
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
-  $('r-csv').addEventListener('click', downloadCsv);
-  $('r-print').addEventListener('click', () => window.print());
+  on('r-csv', 'click', downloadCsv);
+  on('r-print', 'click', () => window.print());
 
-  /* ---------- Render ---------- */
-  function renderAll() {
-    renderKpis();
-    renderProvinceChart();
-    renderMap();
-    renderHeatmap();
-    renderTrend();
-    renderPeriods();
+  /* ---------- Home: latest release at a glance ---------- */
+  function renderGlance() {
+    const ids = ['murder', 'sexual', 'robbery-agg', 'carjacking', 'burglary-res', 'all-17'];
+    const p = last, q = last - 1;
+    $('glance').innerHTML = `<table class="data-table"><caption class="visually-hidden">South Africa, ${D.PERIODS[q]} compared with ${D.PERIODS[p]}. Source: SAPS.</caption>
+      <thead><tr><th>Crime type</th><th>${D.PERIODS[q]}</th><th>${D.PERIODS[p]}</th><th>Change</th></tr></thead><tbody>` +
+      ids.map((id) => {
+        const t = typeById(id), a = D.count(id, 'ZA', q), b = D.count(id, 'ZA', p);
+        return `<tr><td><a href="explore.html" data-type="${id}">${esc(t.name)}</a></td><td>${fmtInt(a)}</td><td>${fmtInt(b)}</td><td>${changeCell(pct(a, b))}</td></tr>`;
+      }).join('') + '</tbody></table>';
+    // Clicking a crime opens the explorer already set to it.
+    $('glance').addEventListener('click', (e) => {
+      const a = e.target.closest('a[data-type]');
+      if (!a) return;
+      const t = typeById(a.dataset.type);
+      state.type = t.id; state.category = t.category; state.period = last;
+      saveFilters();
+    });
   }
-  renderChips();
+
+  /* ---------- Render (only what this page has) ---------- */
+  function renderAll() {
+    if ($('hero-kpis')) renderKpis();
+    if ($('chart-provinces')) renderProvinceChart();
+    if ($('chart-map')) renderMap();
+    if ($('heatmap')) renderHeatmap();
+    if ($('chart-trend')) renderTrend();
+    if ($('period-table')) renderPeriods();
+    saveFilters();
+  }
+  if ($('trend-chips')) renderChips();
   renderAll();
-  renderReport();
+  if ($('report-preview')) renderReport();
+  if ($('glance')) renderGlance();
 
   let rt;
-  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { renderProvinceChart(); renderTrend(); }, 120); });
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { renderChips(); renderAll(); });
+  window.addEventListener('resize', () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => { if ($('chart-provinces')) renderProvinceChart(); if ($('chart-trend')) renderTrend(); }, 120);
+  });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if ($('trend-chips')) renderChips(); renderAll(); });
   window.addEventListener('scroll', hideTip, { passive: true });
 })();
