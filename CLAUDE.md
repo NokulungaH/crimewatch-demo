@@ -13,7 +13,8 @@ before making changes.
 - **Brand colors:** none published; chosen palette: ink navy `#0e2233`, primary blue `#1757ac`, signal amber `#f2a600`; charts use the validated data-viz reference palette (light + dark steps in `css/styles.css`)
 - **Tone:** civic, calm, factual, trustworthy; no fear-mongering
 - **Key goal of the site:** let people explore SAPS crime stats (by province, category, period), see trends and download reports
-- **Data:** `js/data.js` holds SEEDED SAMPLE DATA shaped like the SAPS annual release (financial years 2015/16 to 2024/25, SAPS crime categories). It is NOT official data and is labelled "Sample data" everywhere. Going live = replace `buildSample()` with the official SAPS tables from saps.gov.za/services/crimestats.php and remove the sample labels.
+- **Data:** `js/data.js` holds OFFICIAL SAPS figures: the four 2025/26 quarterly "WEB" Excel releases (sheet "RAW Data", Province + National rows) summed into financial years 2021/22 to 2025/26, 44 crime series. Provinces were checked to sum exactly to national. Earlier years are as restated in those releases. Rates use Stats SA Census 2022 population (fixed base). To add a year: take the next year's four quarterly workbooks from saps.gov.za/services/crimestats.php and repeat the sum.
+- **Map:** `js/geo.js` is geoBoundaries ZAF ADM1 (simplified), CC BY 3.0 IGO, source OCHA ROSEA / Municipal Demarcation Board, projected to SVG paths. Keep the footer credit.
 
 ## Tech rules
 
