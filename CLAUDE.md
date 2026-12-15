@@ -6,13 +6,14 @@ before making changes.
 
 ## Project facts (fill these in for each prospect)
 
-- **Business name:** TODO
-- **Industry / what they do:** TODO
-- **Location / service area:** TODO
-- **Phone / email to display:** TODO (use the business's public details only)
-- **Brand colors:** TODO (hex values; otherwise derive a palette from their logo or storefront)
-- **Tone:** TODO (e.g. warm and local, premium, playful, no-nonsense)
-- **Key goal of the site:** TODO (e.g. get calls, book appointments, show menu)
+- **Business name:** CrimeWatch (product concept, no existing business website found)
+- **Industry / what they do:** Public-safety information explorer: makes South African Police Service (SAPS) published crime statistics easy to explore, compare and download
+- **Location / service area:** South Africa (national + 9 provinces)
+- **Phone / email to display:** none found; CTA uses a clearly marked `[Contact email placeholder]` mailto
+- **Brand colors:** none published; chosen palette: ink navy `#0e2233`, primary blue `#1757ac`, signal amber `#f2a600`; charts use the validated data-viz reference palette (light + dark steps in `css/styles.css`)
+- **Tone:** civic, calm, factual, trustworthy; no fear-mongering
+- **Key goal of the site:** let people explore SAPS crime stats (by province, category, period), see trends and download reports
+- **Data:** `js/data.js` holds SEEDED SAMPLE DATA shaped like the SAPS annual release (financial years 2015/16 to 2024/25, SAPS crime categories). It is NOT official data and is labelled "Sample data" everywhere. Going live = replace `buildSample()` with the official SAPS tables from saps.gov.za/services/crimestats.php and remove the sample labels.
 
 ## Tech rules
 
