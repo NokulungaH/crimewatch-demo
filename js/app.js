@@ -91,7 +91,7 @@
     const ch = prev ? pct(prev, cases) : null;
     const top = D.PROVINCES.map((pr) => [pr, D.rate(t.id, pr.id, p)]).sort((a, b) => b[1] - a[1])[0];
     $('hero-kpis').innerHTML = `
-      <div class="kpi kpi-wide"><p class="kpi-label">${esc(t.name)} · South Africa · ${D.PERIODS[p]} <span class="sample-tag">Sample</span></p>
+      <div class="kpi kpi-wide"><p class="kpi-label">${esc(t.name)} · South Africa · ${D.PERIODS[p]} <span class="sample-tag">SAPS</span></p>
         <p class="kpi-value">${fmtInt(cases)}</p><p class="kpi-foot">recorded cases</p></div>
       <div class="kpi"><p class="kpi-label">Per 100 000 people</p><p class="kpi-value">${fmtRate(r)}</p></div>
       <div class="kpi"><p class="kpi-label">Change vs ${p > 0 ? D.PERIODS[p - 1] : 'previous year'}</p>
@@ -107,6 +107,7 @@
     return `M${x0},${y}H${x0 + w - r}Q${x0 + w},${y} ${x0 + w},${y + r}V${y + h - r}Q${x0 + w},${y + h} ${x0 + w - r},${y + h}H${x0}Z`;
   }
   function niceMax(v) {
+    if (!(v > 0)) return 1;
     const p = Math.pow(10, Math.floor(Math.log10(v)));
     return [1, 2, 2.5, 5, 10].map((m) => m * p).find((m) => m >= v);
   }
@@ -127,6 +128,7 @@
       s += `<line class="grid" x1="${x(tv)}" x2="${x(tv)}" y1="${top - 6}" y2="${H}"/>`;
       if (!narrow || tv === 0 || tv === max) s += `<text x="${x(tv)}" y="${top - 12}" text-anchor="middle">${fmtVal(tv)}</text>`;
     });
+    if (nat !== null) s += `<line class="natline" x1="${x(nat)}" x2="${x(nat)}" y1="${top - 4}" y2="${H}"/>`;
     rows.forEach((r, i) => {
       const y = top + i * rowH + (rowH - barH) / 2;
       s += `<g class="row" data-prov="${r.pr.id}">
@@ -137,12 +139,11 @@
     });
     s += `<line class="axis" x1="${labelW}" x2="${labelW}" y1="${top - 6}" y2="${H}"/>`;
     if (nat !== null) {
-      s += `<line class="natline" x1="${x(nat)}" x2="${x(nat)}" y1="${top - 4}" y2="${H}"/>`;
       s += `<text class="val" x="${x(nat)}" y="${H + 14}" text-anchor="middle">SA ${fmtRate(nat)}</text>`;
     }
     s += '</svg>';
     el.innerHTML = s.replace(`viewBox="0 0 ${W} ${H}"`, `viewBox="0 0 ${W} ${H + (nat !== null ? 18 : 0)}"`);
-    el.setAttribute('aria-label', `Bar chart of ${t.name}, ${measureLabel()}, by province, ${D.PERIODS[p]}. Sample data. Use “Show as table” for exact values.`);
+    el.setAttribute('aria-label', `Bar chart of ${t.name}, ${measureLabel()}, by province, ${D.PERIODS[p]}. Source: SAPS. Use “Show as table” for exact values.`);
 
     const tipHtml = (id) => {
       const c = D.count(t.id, id, p), rt = D.rate(t.id, id, p);
@@ -153,9 +154,10 @@
     el.querySelectorAll('.row').forEach((g) => {
       const id = g.dataset.prov, hit = g.querySelector('.hit');
       hit.addEventListener('mousemove', (e) => showTip(tipHtml(id), e.clientX, e.clientY));
-      hit.addEventListener('mouseleave', hideTip);
-      hit.addEventListener('focus', () => tipAtElement(g.querySelector('.bar'), tipHtml(id)));
-      hit.addEventListener('blur', hideTip);
+      hit.addEventListener('mouseenter', () => linkHover(id, true));
+      hit.addEventListener('mouseleave', () => { hideTip(); linkHover(id, false); });
+      hit.addEventListener('focus', () => { tipAtElement(g.querySelector('.bar'), tipHtml(id)); linkHover(id, true); });
+      hit.addEventListener('blur', () => { hideTip(); linkHover(id, false); });
     });
 
     $('explore-title').textContent = `${t.name} by province`;
@@ -165,6 +167,56 @@
         const c = D.count(t.id, r.pr.id, p), prev = p > 0 ? D.count(t.id, r.pr.id, p - 1) : null;
         return `<tr><td>${esc(r.pr.name)}</td><td>${fmtInt(c)}</td><td>${fmtRate(D.rate(t.id, r.pr.id, p))}</td><td>${prev ? fmtPct(pct(prev, c)) : 'n/a'}</td></tr>`;
       }).join('') + '</tbody></table>';
+  }
+
+  /* ---------- Province map (choropleth, one sequential hue) ---------- */
+  const SEQ = ['--seq-1', '--seq-2', '--seq-3', '--seq-4', '--seq-5'];
+  function linkHover(id, on) {
+    document.querySelectorAll(`[data-prov="${id}"]`).forEach((n) => n.classList.toggle('is-hover', on));
+  }
+  function renderMap() {
+    const G = window.CW_GEO, el = $('chart-map');
+    if (!G) return;
+    const t = typeById(state.type), p = state.period;
+    const vals = D.PROVINCES.map((pr) => value(t.id, pr.id, p));
+    const max = niceMax(Math.max(...vals));
+    const step = max / SEQ.length;
+    const cls = (v) => Math.min(SEQ.length - 1, Math.floor(v / step));
+    let s = `<svg viewBox="${G.viewBox}" aria-hidden="true">`;
+    D.PROVINCES.forEach((pr, i) => {
+      s += `<path class="prov" data-prov="${pr.id}" tabindex="0" fill="var(${SEQ[cls(vals[i])]})" d="${G.provinces[pr.id]}"/>`;
+    });
+    s += '<g class="map-labels"></g></svg>';
+    el.innerHTML = s;
+    el.setAttribute('role', 'img');
+    el.setAttribute('aria-label', `Map of South Africa's provinces shaded by ${t.name}, ${measureLabel()}, ${D.PERIODS[p]}. Darker means higher. Source: SAPS.`);
+
+    // Province codes at the centre of each shape, ink chosen for contrast with its fill.
+    const labels = el.querySelector('.map-labels');
+    const nudge = { GP: [0, 0], KZN: [6, 6], WC: [8, -4], EC: [0, 4], NC: [-10, 0] };
+    D.PROVINCES.forEach((pr, i) => {
+      const b = el.querySelector(`path[data-prov="${pr.id}"]`).getBBox();
+      const [dx, dy] = nudge[pr.id] || [0, 0];
+      const fill = hexToRgb(cssVar(SEQ[cls(vals[i])]));
+      const ink = lum(fill) > 0.3 ? '#14202b' : '#ffffff';
+      labels.insertAdjacentHTML('beforeend', `<text x="${b.x + b.width / 2 + dx}" y="${b.y + b.height / 2 + dy + 4}" text-anchor="middle" style="fill:${ink}">${pr.id}</text>`);
+    });
+
+    const tipHtml = (id) => {
+      const c = D.count(t.id, id, p), rt = D.rate(t.id, id, p);
+      return `<b>${esc(areaName(id))}</b> · ${D.PERIODS[p]}<br>${esc(t.name)}<br>${fmtInt(c)} cases<br>${fmtRate(rt)} per 100 000`;
+    };
+    el.querySelectorAll('.prov').forEach((path) => {
+      const id = path.dataset.prov;
+      path.addEventListener('mousemove', (e) => { showTip(tipHtml(id), e.clientX, e.clientY); });
+      path.addEventListener('mouseenter', () => linkHover(id, true));
+      path.addEventListener('mouseleave', () => { hideTip(); linkHover(id, false); });
+      path.addEventListener('focus', () => { tipAtElement(path, tipHtml(id)); linkHover(id, true); });
+      path.addEventListener('blur', () => { hideTip(); linkHover(id, false); });
+    });
+
+    $('map-legend').innerHTML = `<span class="muted small">${state.measure === 'rate' ? 'Per 100 000 people' : 'Recorded cases'}</span>` +
+      SEQ.map((v, i) => `<span class="lg"><i style="background:var(${v})"></i>${fmtVal(i * step)}–${fmtVal((i + 1) * step)}</span>`).join('');
   }
 
   /* ---------- Heatmap: province index vs national rate ---------- */
@@ -182,13 +234,15 @@
       const t = Math.max(-1, Math.min(1, Math.log2(idx))); // 0.5× … 2× maps to the full ramp
       return t < 0 ? mix(mid, neg, -t) : mix(mid, pos, t);
     };
-    let h = `<table class="heat"><caption class="visually-hidden">Rate per 100 000 relative to the national rate, ${D.PERIODS[p]}. Sample data.</caption><thead><tr><th scope="col">Crime type</th>` +
+    let h = `<table class="heat"><caption class="visually-hidden">Rate per 100 000 relative to the national rate, ${D.PERIODS[p]}. Source: SAPS.</caption><thead><tr><th scope="col">Crime type</th>` +
       D.PROVINCES.map((pr) => `<th scope="col" title="${esc(pr.name)}">${pr.id}</th>`).join('') + '</tr></thead><tbody>';
     types.forEach((t) => {
       const nat = D.rate(t.id, 'ZA', p);
       h += `<tr><th scope="row">${esc(t.name)}</th>`;
       D.PROVINCES.forEach((pr) => {
-        const r = D.rate(t.id, pr.id, p), idx = r / nat, c = color(idx);
+        const r = D.rate(t.id, pr.id, p);
+        if (!(nat > 0)) { h += `<td tabindex="0" style="background:rgb(${mid})" data-tip="<b>${esc(pr.name)}</b> · ${esc(t.name)}<br>No cases recorded nationally" aria-label="${esc(pr.name)}, ${esc(t.name)}: no cases recorded">–</td>`; return; }
+        const idx = r / nat, c = color(idx);
         const ink = lum(c) > 0.33 ? '#14202b' : '#ffffff';
         h += `<td tabindex="0" style="background:rgb(${c});color:${ink}" data-tip="<b>${esc(pr.name)}</b> · ${esc(t.name)}<br>${fmtRate(r)} per 100 000<br>National: ${fmtRate(nat)}<br>${idx.toFixed(2)}× the national rate" aria-label="${esc(pr.name)}, ${esc(t.name)}: ${idx.toFixed(1)} times the national rate">${idx.toFixed(1)}×</td>`;
       });
@@ -254,7 +308,7 @@
       s += `<line class="grid" x1="${m.l}" x2="${m.l + pw}" y1="${y(v)}" y2="${y(v)}"/><text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${short(v)}</text>`;
     }
     D.PERIODS.forEach((per, i) => {
-      if (narrow && i % 3 !== 0 && i !== n - 1) return;
+      if (narrow && n > 6 && i % 3 !== 0 && i !== n - 1) return;
       s += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${per}</text>`;
     });
     series.forEach((se) => {
@@ -271,7 +325,7 @@
     s += `<rect class="hit" x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" tabindex="0"/></svg>`;
     el.innerHTML = s;
     el.setAttribute('role', 'img');
-    el.setAttribute('aria-label', `Line chart of ${t.name}, ${measureLabel()}, ${D.PERIODS[0]} to ${D.PERIODS[n - 1]}, for ${series.map((x2) => x2.name).join(', ')}. Sample data.`);
+    el.setAttribute('aria-label', `Line chart of ${t.name}, ${measureLabel()}, ${D.PERIODS[0]} to ${D.PERIODS[n - 1]}, for ${series.map((x2) => x2.name).join(', ')}. Source: SAPS.`);
 
     const hover = el.querySelector('.hover'), hit = el.querySelector('.hit');
     let idx = n - 1;
@@ -303,7 +357,7 @@
       }
     });
 
-    $('trend-title').textContent = `${t.name}: ten years of change`;
+    $('trend-title').textContent = `${t.name}: five years of change`;
     $('trend-table').innerHTML = `<table class="data-table"><thead><tr><th>Period</th>${series.map((se) => `<th>${esc(se.name)}</th>`).join('')}</tr></thead><tbody>` +
       D.PERIODS.map((per, i) => `<tr><td>${per}</td>${series.map((se) => `<td>${fmtVal(se.vals[i])}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
   }
@@ -324,7 +378,7 @@
   function renderPeriods() {
     const a = state.pArea, f = state.pFrom, to = state.pTo;
     const cats = state.category === 'all' ? D.CATEGORIES : [catById(state.category)];
-    let h = `<table class="data-table"><caption class="visually-hidden">Recorded cases in ${esc(areaName(a))}, ${D.PERIODS[f]} compared with ${D.PERIODS[to]}. Sample data.</caption>
+    let h = `<table class="data-table"><caption class="visually-hidden">Recorded cases in ${esc(areaName(a))}, ${D.PERIODS[f]} compared with ${D.PERIODS[to]}. Source: SAPS.</caption>
       <thead><tr><th>Crime type</th><th>${D.PERIODS[f]}</th><th>${D.PERIODS[to]}</th><th>Difference</th><th>Change</th></tr></thead><tbody>`;
     cats.forEach((c) => {
       h += `<tr class="cat-row"><td colspan="5">${esc(c.name)}</td></tr>`;
@@ -366,7 +420,7 @@
   function renderReport() {
     const p = rep.period, prevOk = rep.compare && p > 0, rows = reportRows();
     let h = `<header><div><p class="eyebrow">CrimeWatch report</p><h3>${esc(areaName(rep.area))} · ${D.PERIODS[p]}</h3></div>
-      <p class="meta">Generated ${new Date().toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' })}<br><span class="sample-tag">Sample data</span></p></header>`;
+      <p class="meta">Generated ${new Date().toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' })}<br><span class="sample-tag">Source: SAPS</span></p></header>`;
     if (!rows.length) {
       h += '<p class="muted">Pick at least one category to build a report.</p>';
     } else {
@@ -378,7 +432,7 @@
       });
       h += '</tbody></table></div>';
     }
-    h += '<p class="report-note">Source: South African Police Service published crime statistics (saps.gov.za). Financial year April to March. This concept preview uses sample figures, not official SAPS data.</p>';
+    h += '<p class="report-note">Source: South African Police Service published crime statistics (saps.gov.za). Financial year April to March. Rates per 100 000 use Stats SA Census 2022 population. Earlier years as restated in the 2025/26 quarterly releases.</p>';
     $('report-preview').innerHTML = h;
   }
   function downloadCsv() {
@@ -394,11 +448,12 @@
       if (prevOk) l.push(r.prev, r.change.toFixed(1));
       lines.push(l.map(q).join(','));
     });
-    lines.push('', q('SAMPLE DATA for a concept preview. Not official SAPS statistics.'));
+    lines.push('', q('Source: South African Police Service crime statistics, 2025/26 quarterly releases (saps.gov.za). Financial years April-March.'));
+    lines.push(q('Rates per 100000 use Stats SA Census 2022 population. Compiled by CrimeWatch (concept preview, not an official SAPS product).'));
     const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `crimewatch-${rep.area.toLowerCase()}-${D.PERIODS[p].replace('/', '-')}-sample.csv`;
+    a.download = `crimewatch-${rep.area.toLowerCase()}-${D.PERIODS[p].replace('/', '-')}.csv`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -411,6 +466,7 @@
   function renderAll() {
     renderKpis();
     renderProvinceChart();
+    renderMap();
     renderHeatmap();
     renderTrend();
     renderPeriods();

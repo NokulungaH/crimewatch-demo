@@ -29,6 +29,11 @@
   --viz-s3: #00b894;
   --viz-s4: #f2a600;
   --viz-s5: #6a4ce2;
+  --seq-1: #cce3fd;     /* sequential blue, low → high */
+  --seq-2: #84b9f3;
+  --seq-3: #338ced;
+  --seq-4: #1b64be;
+  --seq-5: #0e3d7e;
   --viz-neg: #257de0;   /* diverging: below / fewer */
   --viz-mid: #efefef;
   --viz-pos: #ec4647;   /* diverging: above / more */
@@ -68,6 +73,11 @@
     --viz-s3: #00a888;
     --viz-s4: #d28e05;
     --viz-s5: #9887ef;
+    --seq-1: #1f3550;   /* dark: low recedes toward the surface */
+    --seq-2: #1757ac;
+    --seq-3: #338ced;
+    --seq-4: #84b9f3;
+    --seq-5: #cce3fd;
     --viz-neg: #338ced;
     --viz-mid: #383838;
     --viz-pos: #eb6263;
@@ -215,7 +225,7 @@ select {
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .chart text { font-family: var(--font-body); fill: var(--color-muted); font-size: 12px; }
 .chart .lbl { fill: var(--color-text); font-size: 12.5px; }
-.chart .val { fill: var(--color-text); font-weight: 600; font-size: 12px; }
+.chart .val { fill: var(--color-text); font-weight: 600; font-size: 12px; paint-order: stroke; stroke: var(--viz-surface); stroke-width: 4px; stroke-linejoin: round; }
 .chart .grid { stroke: var(--viz-grid); stroke-width: 1; }
 .chart .axis { stroke: var(--viz-axis); stroke-width: 1; }
 .chart .bar { fill: var(--viz-bar); transition: opacity 0.15s; }
@@ -235,6 +245,20 @@ select {
 }
 .tooltip b { font-weight: 600; }
 .tooltip .sw { display: inline-block; width: 0.65rem; height: 0.65rem; border-radius: 2px; margin-right: 0.35rem; vertical-align: -1px; }
+
+/* Explore: map + bars side by side */
+.explore-grid { display: grid; gap: 1.5rem; align-items: center; }
+@media (min-width: 900px) { .explore-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } }
+.map-wrap { margin: 0; background: var(--color-alt); border-radius: 10px; padding: 0.75rem; }
+.chart.map svg { max-width: 560px; margin-inline: auto; }
+.chart .prov { stroke: var(--color-alt); stroke-width: 1.5; stroke-linejoin: round; cursor: pointer; transition: opacity 0.15s; }
+.chart .prov:focus { outline: none; }
+.chart .prov.is-hover, .chart .prov:focus-visible { stroke: var(--color-text); stroke-width: 2.5; }
+.chart .map-labels text { font-size: 13px; font-weight: 700; pointer-events: none; }
+.chart .row.is-hover .bar { fill: var(--viz-bar-hi); }
+.map-legend { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; justify-content: center; align-items: center; margin-top: 0.5rem; font-size: 0.78rem; }
+.map-legend .lg { display: inline-flex; align-items: center; gap: 0.3rem; }
+.map-legend i { width: 0.9rem; height: 0.9rem; border-radius: 3px; border: 1px solid var(--color-line); }
 
 /* Heatmap */
 .heatmap-scroll { overflow-x: auto; }
@@ -297,6 +321,7 @@ input[type="checkbox"] { width: 1.1rem; height: 1.1rem; accent-color: var(--colo
 .site-footer { background: var(--color-dark); color: var(--color-on-dark); border-top: 1px solid rgb(255 255 255 / 0.08); }
 .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; padding-block: 1.5rem; font-size: 0.85rem; }
 .footer-inner p { margin: 0; }
+.site-footer a { color: inherit; }
 .site-footer .muted { color: color-mix(in srgb, var(--color-on-dark) 65%, transparent); }
 
 @media (prefers-reduced-motion: reduce) {

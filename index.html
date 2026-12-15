@@ -27,7 +27,7 @@
 
   <!-- DEMO ONLY: remove when the client signs -->
   <div class="demo-banner" role="note">
-    Concept preview for CrimeWatch. Figures shown are <strong>sample data</strong>, not official SAPS statistics.
+    Concept preview for CrimeWatch. Data: official SAPS crime statistics. <strong>Not an official SAPS site.</strong>
   </div>
 
   <header class="site-header">
@@ -106,10 +106,16 @@
         </div>
         <div class="panel">
           <div class="panel-head">
-            <span class="sample-tag">Sample data</span>
+            <span class="sample-tag">Source: SAPS</span>
             <button class="link-btn" data-table-toggle="explore-table" aria-expanded="false">Show as table</button>
           </div>
-          <div class="chart" id="chart-provinces" role="img"></div>
+          <div class="explore-grid">
+            <figure class="map-wrap">
+              <div class="chart map" id="chart-map"></div>
+              <figcaption class="map-legend" id="map-legend"></figcaption>
+            </figure>
+            <div class="chart" id="chart-provinces" role="img"></div>
+          </div>
           <div class="table-wrap" id="explore-table" hidden></div>
         </div>
       </div>
@@ -125,7 +131,7 @@
         </div>
         <div class="panel">
           <div class="panel-head">
-            <span class="sample-tag">Sample data</span>
+            <span class="sample-tag">Source: SAPS</span>
             <div class="legend-diverging" aria-hidden="true">
               <span>Below national</span><i class="ramp"></i><span>Above national</span>
             </div>
@@ -140,13 +146,13 @@
       <div class="container">
         <div class="section-head">
           <p class="eyebrow">Visual trends</p>
-          <h2 id="trend-title">Ten years of change</h2>
+          <h2 id="trend-title">Five years of change</h2>
           <p class="muted">Pick up to four areas to compare. Hover the chart for exact values.</p>
         </div>
         <div class="chips" id="trend-chips" role="group" aria-label="Areas to compare"></div>
         <div class="panel">
           <div class="panel-head">
-            <span class="sample-tag">Sample data</span>
+            <span class="sample-tag">Source: SAPS</span>
             <button class="link-btn" data-table-toggle="trend-table" aria-expanded="false">Show as table</button>
           </div>
           <div class="chart" id="chart-trend"></div>
@@ -169,7 +175,7 @@
         </div>
         <div class="panel">
           <div class="panel-head">
-            <span class="sample-tag">Sample data</span>
+            <span class="sample-tag">Source: SAPS</span>
             <span class="muted small">Blue = fewer cases · Red = more cases</span>
           </div>
           <div class="table-wrap" id="period-table"></div>
@@ -205,14 +211,14 @@
         <div>
           <p class="eyebrow">About the data</p>
           <h2>Straight from the published record</h2>
-          <p>CrimeWatch is built on the crime statistics the South African Police Service publishes on <a href="https://www.saps.gov.za/services/crimestats.php" rel="noopener">saps.gov.za</a>: annual figures per financial year (April to March) and quarterly updates, grouped into the same crime categories SAPS uses.</p>
+          <p>CrimeWatch is built on the crime statistics the South African Police Service publishes on <a href="https://www.saps.gov.za/services/crimestats.php" rel="noopener">saps.gov.za</a>: quarterly releases with an Excel workbook of figures per police station, province and crime type. CrimeWatch adds the four quarters of each financial year (April to March) together, using the 2025/26 releases, which cover <strong>2021/22 to 2025/26</strong>.</p>
           <p>Rates per 100 000 people let you compare provinces of very different sizes fairly. Case counts show the actual number of crimes recorded.</p>
         </div>
         <ul class="notes">
           <li><strong>Recorded crime only.</strong> Figures count crimes reported to or detected by police, not every crime that happens.</li>
           <li><strong>Police-action crimes</strong> (drugs, firearms, drunk driving) rise when policing increases, so a higher number isn't always worse.</li>
-          <li><strong>2020/21</strong> was shaped by COVID-19 lockdowns. Read changes around that year with care.</li>
-          <li class="note-demo"><strong>This concept uses sample figures.</strong> They show how the explorer works and are not SAPS data. The live version loads the official SAPS release tables.</li>
+          <li><strong>Earlier years are as restated by SAPS</strong> in the 2025/26 releases, so they can differ slightly from the numbers first published for those years.</li>
+          <li class="note-demo"><strong>Rates per 100 000</strong> use Stats SA Census 2022 population for every year, so a change in rate reflects a change in cases.</li>
         </ul>
       </div>
     </section>
@@ -231,7 +237,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p>&copy; <span id="year"></span> CrimeWatch · Source: South African Police Service published crime statistics</p>
+      <p>&copy; <span id="year"></span> CrimeWatch · Crime data: South African Police Service · Population: Stats SA Census 2022 · Map: <a href="https://www.geoboundaries.org" rel="noopener">geoBoundaries</a> (OCHA ROSEA / MDB, CC BY 3.0 IGO)</p>
       <p class="muted">Concept site by NokulungaH</p>
     </div>
   </footer>
@@ -240,6 +246,7 @@
 
   <script src="js/main.js" defer></script>
   <script src="js/data.js" defer></script>
+  <script src="js/geo.js" defer></script>
   <script src="js/app.js" defer></script>
 </body>
 </html>
