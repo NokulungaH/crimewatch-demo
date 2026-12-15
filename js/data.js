@@ -1,17 +1,20 @@
 /* ==========================================================
-   CrimeWatch data layer
+   CrimeWatch data layer: OFFICIAL SAPS FIGURES
    ----------------------------------------------------------
-   DEMO: every count below is SAMPLE DATA, generated from a fixed
-   seed so the explorer has realistic-looking shapes to work with.
-   They are NOT official SAPS figures and must not be quoted.
+   Source: South African Police Service, quarterly crime statistics
+   releases for 2025/2026 (Q1–Q4 "WEB" Excel workbooks, sheet "RAW Data",
+   province- and national-level rows), saps.gov.za/services/crimestats.php.
+   Each quarterly workbook carries that quarter for five years; the four
+   quarters are summed into financial years (April to March).
+   Province rows were checked to add up exactly to the national rows.
+   Figures for earlier years are as restated in the 2025/26 releases and
+   can differ slightly from the numbers first published for those years.
 
-   The structure mirrors the SAPS annual crime statistics release
-   (financial years April–March, 9 provinces, crime categories as
-   grouped by SAPS). Going live means replacing `buildSample()`
-   with a loader for the official SAPS tables (saps.gov.za/services/crimestats.php).
+   Rates per 100 000 use Stats SA Census 2022 population counts for every
+   year (a fixed base, so rate changes reflect case changes only).
    ========================================================== */
 (function () {
-  const SAMPLE = true;
+  const SAMPLE = false;
 
   const PROVINCES = [
     { id: 'EC',  name: 'Eastern Cape' },
@@ -25,81 +28,127 @@
     { id: 'WC',  name: 'Western Cape' },
   ];
 
-  // Sample population base (millions), used only to turn sample counts into rates.
-  const POP = { EC: 7.2, FS: 2.96, GP: 15.1, KZN: 12.4, LP: 6.6, MP: 5.1, NC: 1.36, NW: 3.8, WC: 7.4 };
+  // Stats SA, Census 2022 population counts.
+  const POP = { EC: 7230204, FS: 2964412, GP: 15099422, KZN: 12423907, LP: 6572720, MP: 5143324, NC: 1355946, NW: 3804548, WC: 7433019, ZA: 62027503 };
 
+  const PERIODS = ['2021/22', '2022/23', '2023/24', '2024/25', '2025/26'];
+
+  // [id, display name, SAPS crime name]
   const CATEGORIES = [
     { id: 'contact', name: 'Contact crimes', types: [
-      ['murder', 'Murder', 42], ['attempted-murder', 'Attempted murder', 40],
-      ['sexual', 'Sexual offences', 85], ['assault-gbh', 'Assault with intent to inflict GBH', 255],
-      ['common-assault', 'Common assault', 270], ['common-robbery', 'Common robbery', 70],
-      ['robbery-agg', 'Robbery with aggravating circumstances', 230] ] },
+      ['murder', 'Murder', 'Murder'],
+      ['attempted-murder', 'Attempted murder', 'Attempted murder'],
+      ['sexual', 'Sexual offences', 'Sexual offences'],
+      ['assault-gbh', 'Assault with intent to inflict GBH', 'Assault with the intent to inflict grievous bodily harm'],
+      ['common-assault', 'Common assault', 'Common assault'],
+      ['common-robbery', 'Common robbery', 'Common robbery'],
+      ['robbery-agg', 'Robbery with aggravating circumstances', 'Robbery with aggravating circumstances'] ] },
+    { id: 'sexual-detail', name: 'Sexual offences in detail', types: [
+      ['rape', 'Rape', 'Rape'],
+      ['sexual-assault', 'Sexual assault', 'Sexual assault'],
+      ['attempted-sexual', 'Attempted sexual offences', 'Attempted sexual offences'],
+      ['contact-sexual', 'Contact sexual offences', 'Contact sexual offences'] ] },
+    { id: 'robbery-detail', name: 'Aggravated robbery in detail', types: [
+      ['carjacking', 'Carjacking', 'Carjacking'],
+      ['truck-hijacking', 'Truck hijacking', 'Truck hijacking'],
+      ['cit', 'Robbery of cash in transit', 'Robbery of cash in transit'],
+      ['bank-robbery', 'Bank robbery', 'Bank robbery'],
+      ['robbery-res', 'Robbery at residential premises', 'Robbery at residential premises'],
+      ['robbery-nonres', 'Robbery at non-residential premises', 'Robbery at non-residential premises'] ] },
     { id: 'contact-related', name: 'Contact-related crimes', types: [
-      ['arson', 'Arson', 6], ['mdp', 'Malicious damage to property', 170] ] },
+      ['arson', 'Arson', 'Arson'],
+      ['mdp', 'Malicious damage to property', 'Malicious damage to property'] ] },
     { id: 'property', name: 'Property-related crimes', types: [
-      ['burglary-res', 'Burglary at residential premises', 250], ['burglary-nonres', 'Burglary at non-residential premises', 85],
-      ['theft-mv', 'Theft of motor vehicle', 55], ['theft-from-mv', 'Theft out of or from motor vehicle', 165],
-      ['stock-theft', 'Stock theft', 40] ] },
+      ['burglary-res', 'Burglary at residential premises', 'Burglary at residential premises'],
+      ['burglary-nonres', 'Burglary at non-residential premises', 'Burglary at non-residential premises'],
+      ['theft-mv', 'Theft of motor vehicle and motorcycle', 'Theft of motor vehicle and motorcycle'],
+      ['theft-from-mv', 'Theft out of or from motor vehicle', 'Theft out of or from motor vehicle'],
+      ['stock-theft', 'Stock theft', 'Stock-theft'] ] },
     { id: 'other-serious', name: 'Other serious crimes', types: [
-      ['other-theft', 'All theft not mentioned elsewhere', 470], ['commercial', 'Commercial crime', 140],
-      ['shoplifting', 'Shoplifting', 95] ] },
+      ['other-theft', 'All theft not mentioned elsewhere', 'All theft not mentioned elsewhere'],
+      ['commercial', 'Commercial crime', 'Commercial crime'],
+      ['shoplifting', 'Shoplifting', 'Shoplifting'] ] },
     { id: 'police-action', name: 'Detected by police action', types: [
-      ['firearms', 'Illegal possession of firearms and ammunition', 27], ['drugs', 'Drug-related crime', 200],
-      ['dui', 'Driving under the influence', 75] ] },
+      ['firearms', 'Illegal possession of firearms and ammunition', 'Illegal possession of firearms and ammunition'],
+      ['drugs', 'Drug-related crime', 'Drug-related crime'],
+      ['dui', 'Driving under the influence', 'Driving under the influence of alcohol or drugs'],
+      ['sexual-police', 'Sexual offences detected by police action', 'Sexual offences detected as a result of police action'] ] },
+    { id: 'other', name: 'Other crimes', types: [
+      ['culpable-homicide', 'Culpable homicide', 'Culpable homicide'],
+      ['public-violence', 'Public violence', 'Public violence'],
+      ['crimen-injuria', 'Crimen injuria', 'Crimen injuria'],
+      ['child-neglect', 'Neglect and ill-treatment of children', 'Neglect and ill-treatment of children'],
+      ['kidnapping', 'Kidnapping', 'Kidnapping'],
+      ['abduction', 'Abduction', 'Abduction'] ] },
+    { id: 'totals', name: 'Totals', types: [
+      ['all-17', '17 community-reported serious crimes', '17 Community reported serious Crime'],
+      ['total-contact', 'All contact crimes', 'Contact crime (Crimes against the person)'],
+      ['total-contact-related', 'All contact-related crimes', 'Contact-related Crime'],
+      ['total-property', 'All property-related crimes', 'Property-related Crime'],
+      ['total-other-serious', 'All other serious crimes', 'Other serious Crime'],
+      ['total-police', 'All crimes detected by police action', 'Crime detected as a result of police action'],
+      ['trio', 'TRIO crimes (carjacking, house and business robbery)', 'TRIO Crime'] ] },
   ];
 
-  const PERIODS = [];
-  for (let y = 2015; y <= 2024; y++) PERIODS.push(`${y}/${String(y + 1).slice(2)}`);
+  // Recorded cases per financial year, index-aligned with PERIODS.
+  const COUNTS = {
+    "Attempted sexual offences": { EC: [361,419,440,467,454], FS: [158,164,223,194,200], GP: [255,272,320,321,321], KZN: [231,398,430,471,480], LP: [211,228,226,246,275], MP: [104,103,118,116,112], NW: [215,244,234,222,223], NC: [101,145,154,141,129], WC: [349,405,421,383,412], ZA: [1985,2378,2566,2561,2606] },
+    "All theft not mentioned elsewhere": { EC: [23460,25480,22844,21084,21013], FS: [15108,17011,16389,15605,15118], GP: [69178,75456,72024,66171,58246], KZN: [34921,37372,39673,39591,36171], LP: [14754,17500,18788,17263,14915], MP: [13398,13689,12887,12086,12007], NW: [14116,16143,16246,15807,15684], NC: [7283,8659,7583,6670,6938], WC: [57643,64729,59404,51746,50519], ZA: [249861,276039,265838,246023,230611] },
+    "Public violence": { EC: [63,94,74,103,113], FS: [252,195,121,111,64], GP: [792,285,204,165,170], KZN: [1138,322,276,160,125], LP: [67,80,40,39,43], MP: [136,137,85,60,37], NW: [54,92,50,63,63], NC: [53,64,27,11,22], WC: [394,347,373,236,300], ZA: [2949,1616,1250,948,937] },
+    "Malicious damage to property": { EC: [12563,12866,12068,11886,11632], FS: [6652,6980,6623,6648,6453], GP: [28927,28800,27248,25524,23989], KZN: [15406,14057,14554,15149,14559], LP: [7426,7820,7651,7437,7322], MP: [5950,5751,5578,5319,5018], NW: [6473,6916,6914,6908,6804], NC: [3595,4072,3803,3595,3613], WC: [26345,27883,28069,26064,24936], ZA: [113337,115145,112508,108530,104326] },
+    "Common robbery": { EC: [2826,2910,3037,2906,2745], FS: [1731,1948,2166,2127,2188], GP: [14484,15671,15734,14110,13470], KZN: [6458,7571,7933,7940,7115], LP: [2619,3237,3176,2930,2779], MP: [2007,2020,2238,2035,1715], NW: [2242,2550,2746,2660,2418], NC: [1000,1105,1119,1026,1043], WC: [8264,10073,11025,10828,10773], ZA: [41631,47085,49174,46562,44246] },
+    "Kidnapping": { EC: [619,789,883,828,781], FS: [371,543,663,625,660], GP: [4368,7818,8714,9648,10087], KZN: [2158,3081,3233,3345,3243], LP: [320,457,515,649,714], MP: [842,988,1014,977,1032], NW: [486,615,770,838,882], NC: [71,100,168,165,170], WC: [908,952,1050,1076,922], ZA: [10143,15343,17010,18151,18491] },
+    "Property-related Crime": { EC: [41079,43066,39910,37665,35794], FS: [23109,24768,23085,21114,19925], GP: [90925,94057,89994,80071,71644], KZN: [62507,59887,58855,54642,50167], LP: [23515,24614,24229,23568,20742], MP: [25347,26434,24466,22348,18811], NW: [25167,26082,24485,22852,21721], NC: [10803,12510,11284,9751,9827], WC: [61456,66272,65833,55213,48779], ZA: [363908,377690,362141,327224,297410] },
+    "Illegal possession of firearms and ammunition": { EC: [1676,2035,1833,1977,2018], FS: [464,561,562,561,493], GP: [3595,4267,4585,4354,3837], KZN: [3224,3702,3579,3656,3794], LP: [471,615,717,830,784], MP: [739,816,790,924,767], NW: [562,744,854,695,671], NC: [70,70,56,72,73], WC: [2630,2788,2829,3202,3561], ZA: [13431,15598,15805,16271,15998] },
+    "Culpable homicide": { EC: [1375,1266,1274,1184,1151], FS: [626,573,585,603,591], GP: [2446,2325,2361,2273,2141], KZN: [2405,2216,2129,2123,1918], LP: [1203,1121,1185,1047,1155], MP: [1092,1059,1014,958,959], NW: [821,693,721,758,720], NC: [343,309,303,262,267], WC: [1076,1062,1062,996,1014], ZA: [11387,10624,10634,10204,9916] },
+    "Theft out of or from motor vehicle": { EC: [8145,8672,8207,7387,6695], FS: [3528,4153,4286,3863,3556], GP: [23768,23919,23609,22234,20524], KZN: [10262,11801,11584,10938,10131], LP: [3191,3412,3553,3778,3419], MP: [4325,4484,4368,4004,3567], NW: [4553,4397,4099,4036,3706], NC: [2117,2227,2182,1890,1848], WC: [21515,24060,24665,21327,19056], ZA: [81404,87125,86553,79457,72502] },
+    "Stock-theft": { EC: [5899,6101,6410,6874,6707], FS: [3450,3156,3084,2725,2349], GP: [901,1144,925,805,612], KZN: [6935,6316,6303,5721,5385], LP: [2365,2649,2661,2419,1934], MP: [2959,2927,2610,2656,2206], NW: [2921,3126,3002,2895,2762], NC: [885,1008,990,796,678], WC: [752,718,749,715,618], ZA: [27067,27145,26734,25606,23251] },
+    "Shoplifting": { EC: [3007,3764,4190,3256,2976], FS: [2134,2519,2588,2238,2076], GP: [13216,15666,17186,13735,13441], KZN: [6959,8028,8570,7251,6031], LP: [2899,3346,3449,2695,2296], MP: [2628,3045,3124,2442,2125], NW: [1706,1919,1911,1511,1474], NC: [992,1341,1465,1143,1208], WC: [9009,10060,10670,7855,7170], ZA: [42550,49688,53153,42126,38797] },
+    "Robbery at non-residential premises": { EC: [2312,2196,2186,1744,1207], FS: [830,869,745,685,589], GP: [6446,6304,6268,4878,3817], KZN: [3396,3520,2783,2360,1955], LP: [1822,1942,1754,1593,1213], MP: [1972,1942,1607,1246,963], NW: [1386,1388,1607,1391,1029], NC: [210,270,205,185,191], WC: [1586,1576,1424,1036,692], ZA: [19960,20007,18579,15118,11656] },
+    "Driving under the influence of alcohol or drugs": { EC: [3507,2974,4457,5544,9068], FS: [2329,2468,3167,3782,4162], GP: [18473,18667,23723,26561,34215], KZN: [5382,2772,8618,8613,14144], LP: [3210,1610,2952,3843,5119], MP: [2237,1450,2331,2337,3726], NW: [2478,2312,3002,3461,4516], NC: [444,250,436,423,591], WC: [5726,9255,9423,9610,10327], ZA: [43786,41758,58109,64174,85868] },
+    "Common assault": { EC: [13868,15039,15036,15600,15756], FS: [13984,15518,15724,15700,14137], GP: [46971,50805,51717,49976,47501], KZN: [24616,25844,27836,30340,31102], LP: [9519,10883,10595,10544,10102], MP: [8425,8757,8886,9163,8736], NW: [9335,10588,11991,12138,12269], NC: [4998,5732,5717,5696,5374], WC: [37654,41817,42923,43781,43991], ZA: [169370,184983,190425,192938,188968] },
+    "Attempted murder": { EC: [2157,2527,2498,2629,2254], FS: [879,1319,1744,1970,2162], GP: [5187,6119,6767,6731,7245], KZN: [5818,6243,7027,7138,6661], LP: [1103,1081,1175,1074,973], MP: [1384,1421,1556,1281,1216], NW: [870,1029,1011,1076,1168], NC: [763,1697,2032,2140,2302], WC: [3503,3503,4410,4540,4449], ZA: [21664,24939,28220,28579,28430] },
+    "Crimen injuria": { EC: [2193,2269,2479,2737,2838], FS: [2210,2905,3067,3349,3304], GP: [1913,1892,2107,3544,3809], KZN: [2494,2904,4222,4413,4096], LP: [1175,1226,1103,1250,1258], MP: [622,429,379,381,408], NW: [1003,1160,1046,1141,1029], NC: [894,1022,890,886,873], WC: [7642,8325,8512,8322,8578], ZA: [20146,22132,23805,26023,26193] },
+    "TRIO Crime": { EC: [5558,6210,6322,5940,4378], FS: [1776,1778,1773,1656,1393], GP: [24900,25293,26078,23249,20518], KZN: [11877,13237,11645,10385,9301], LP: [3502,3872,3498,3304,2612], MP: [4904,4795,4641,4056,3173], NW: [2983,3094,3507,3321,2856], NC: [373,467,426,394,370], WC: [6808,7032,7070,6421,4939], ZA: [62681,65778,64960,58726,49540] },
+    "Arson": { EC: [603,593,505,413,395], FS: [166,143,176,144,165], GP: [515,452,368,345,373], KZN: [1035,692,666,608,509], LP: [345,351,353,247,216], MP: [294,273,247,205,159], NW: [283,255,249,228,218], NC: [181,200,188,161,155], WC: [713,712,692,648,615], ZA: [4135,3671,3444,2999,2805] },
+    "Abduction": { EC: [35,32,21,21,11], FS: [20,24,24,18,15], GP: [69,35,34,34,16], KZN: [42,71,26,42,40], LP: [19,8,21,21,10], MP: [18,10,11,10,6], NW: [20,16,25,16,10], NC: [16,12,9,8,8], WC: [88,87,70,67,49], ZA: [327,295,241,237,165] },
+    "17 Community reported serious Crime": { EC: [157386,167163,163416,157534,150672], FS: [88179,95455,95638,92983,87921], GP: [407464,433841,435635,408445,382893], KZN: [240416,248217,256527,258198,245297], LP: [91765,101694,103355,99209,90531], MP: [89566,91781,92217,87905,80538], NW: [88920,97816,101489,98709,95983], NC: [41267,47488,46459,43924,43850], WC: [275182,303748,308394,287731,274353], ZA: [1480145,1587203,1603130,1534638,1452038] },
+    "Murder": { EC: [4369,5126,5070,4804,4347], FS: [970,970,987,895,794], GP: [5490,6346,6515,6139,5631], KZN: [6406,6890,6295,5569,4743], LP: [993,998,964,823,769], MP: [1190,1335,1553,1252,1053], NW: [1011,1102,1121,1099,976], NC: [362,391,398,375,335], WC: [4074,4114,4516,4467,4448], ZA: [24865,27272,27419,25423,23096] },
+    "Burglary at residential premises": { EC: [18455,18907,17313,16250,15884], FS: [11007,11657,10415,9712,9629], GP: [34334,35904,33801,29402,25961], KZN: [25993,26561,26604,24983,22800], LP: [11741,11763,11198,11136,9888], MP: [11600,12279,11055,10205,8685], NW: [11396,11855,11053,10372,10190], NC: [5284,6357,5623,5012,5157], WC: [26268,28172,27040,22850,20297], ZA: [156078,163455,154102,139922,128491] },
+    "Burglary at non-residential premises": { EC: [6714,7687,6533,5710,5462], FS: [4245,5007,4571,4103,3759], GP: [12542,13596,12362,10513,8937], KZN: [13181,8869,8218,7314,6524], LP: [5392,5999,6098,5609,4964], MP: [4796,5274,4877,4073,3190], NW: [4647,4995,4898,4197,3739], NC: [2350,2754,2344,1948,2019], WC: [8185,8358,8143,6042,4901], ZA: [62052,62539,58044,49509,43495] },
+    "Truck hijacking": { EC: [137,176,237,149,76], FS: [79,53,60,33,28], GP: [1042,1216,1104,995,1034], KZN: [83,102,155,143,132], LP: [31,36,37,35,34], MP: [210,236,210,140,126], NW: [66,68,76,60,64], NC: [0,2,4,8,2], WC: [86,107,96,97,44], ZA: [1734,1996,1979,1660,1540] },
+    "Robbery of cash in transit": { EC: [33,45,50,21,11], FS: [10,7,4,6,4], GP: [68,88,61,36,46], KZN: [32,33,42,44,32], LP: [21,23,20,4,3], MP: [20,21,15,7,8], NW: [12,8,8,13,12], NC: [1,1,0,0,0], WC: [14,11,10,9,11], ZA: [211,237,210,140,127] },
+    "Bank robbery": { EC: [3,2,1,1,0], FS: [1,0,0,0,0], GP: [2,2,1,1,0], KZN: [0,0,0,0,0], LP: [0,0,0,0,0], MP: [0,0,0,0,1], NW: [0,0,0,0,0], NC: [0,0,0,0,0], WC: [7,0,1,0,0], ZA: [13,4,3,2,1] },
+    "Sexual assault": { EC: [974,949,828,860,900], FS: [568,493,500,519,493], GP: [2028,1913,1709,1683,1656], KZN: [1323,1154,1317,1350,1394], LP: [425,392,449,432,451], MP: [363,376,375,421,518], NW: [334,391,423,368,357], NC: [210,252,258,247,243], WC: [1662,1679,1619,1488,1548], ZA: [7887,7599,7478,7368,7560] },
+    "Theft of motor vehicle and motorcycle": { EC: [1866,1699,1447,1444,1046], FS: [879,795,729,711,632], GP: [19380,19494,19297,17117,15610], KZN: [6136,6340,6146,5686,5327], LP: [826,791,719,626,537], MP: [1667,1470,1556,1410,1163], NW: [1650,1709,1433,1352,1324], NC: [167,164,145,105,125], WC: [4736,4964,5236,4279,3907], ZA: [37307,37426,36708,32730,29671] },
+    "Sexual offences detected as a result of police action": { EC: [24,20,23,25,28], FS: [819,1180,1620,2033,2662], GP: [941,1467,1605,1714,1754], KZN: [2103,2687,2367,2731,2000], LP: [2566,2912,3399,4445,3696], MP: [9,8,2,6,8], NW: [741,1256,1761,2483,3037], NC: [5,4,5,5,4], WC: [37,41,34,45,64], ZA: [7245,9575,10816,13487,13253] },
+    "Commercial crime": { EC: [10155,10203,11870,12230,11322], FS: [4733,4205,4452,4829,4236], GP: [34043,37573,43094,48942,52154], KZN: [16505,18265,20597,23773,25332], LP: [5170,5921,6919,8008,8013], MP: [5959,6024,7097,8068,8345], NW: [4509,5859,6224,6542,6922], NC: [1667,1876,2120,2495,2777], WC: [18488,21385,25278,28713,28129], ZA: [101229,111311,127651,143600,147230] },
+    "Carjacking": { EC: [1353,1875,1914,1768,1151], FS: [230,273,268,184,170], GP: [10982,11263,11287,10393,9837], KZN: [3295,3740,3334,2637,2175], LP: [551,575,574,428,293], MP: [1463,1270,1455,1132,838], NW: [520,612,704,647,576], NC: [23,39,44,41,29], WC: [2559,3095,3228,2995,2395], ZA: [20976,22742,22808,20225,17464] },
+    "Robbery with aggravating circumstances": { EC: [11919,12984,13261,11928,9257], FS: [4372,4599,4954,4796,4513], GP: [49606,53558,54616,48773,44523], KZN: [23743,26729,25209,23797,21313], LP: [6919,8013,8153,7330,6181], MP: [8827,8953,9274,7957,6453], NW: [6482,7097,8355,7841,6890], NC: [1317,1571,1696,1614,1523], WC: [19097,22430,24669,23270,20446], ZA: [132282,145934,150187,137306,121099] },
+    "Robbery at residential premises": { EC: [1893,2139,2222,2428,2020], FS: [716,636,760,787,634], GP: [7472,7726,8523,7978,6864], KZN: [5186,5977,5528,5388,5171], LP: [1129,1355,1170,1283,1106], MP: [1469,1583,1579,1678,1372], NW: [1077,1094,1196,1283,1251], NC: [140,158,177,168,150], WC: [2663,2361,2418,2390,1852], ZA: [21745,23029,23573,23383,20420] },
+    "Other serious Crime": { EC: [36622,39447,38904,36570,35311], FS: [21975,23735,23429,22672,21430], GP: [116437,128695,132304,128848,123841], KZN: [58385,63665,68840,70615,67534], LP: [22823,26767,29156,27966,25224], MP: [21985,22758,23108,22596,22477], NW: [20331,23921,24381,23860,24080], NC: [9942,11876,11168,10308,10923], WC: [85140,96174,95352,88314,85818], ZA: [393640,437038,446642,431749,416638] },
+    "Neglect and ill-treatment of children": { EC: [204,205,215,244,285], FS: [238,275,302,323,299], GP: [658,648,585,600,609], KZN: [148,227,230,228,268], LP: [171,288,255,212,266], MP: [103,135,131,123,128], NW: [104,144,133,132,148], NC: [57,97,96,94,85], WC: [254,252,271,230,282], ZA: [1937,2271,2218,2186,2370] },
+    "Contact-related Crime": { EC: [13166,13459,12573,12299,12027], FS: [6818,7123,6799,6792,6618], GP: [29442,29252,27616,25869,24362], KZN: [16441,14749,15220,15757,15068], LP: [7771,8171,8004,7684,7538], MP: [6244,6024,5825,5524,5177], NW: [6756,7171,7163,7136,7022], NC: [3776,4272,3991,3756,3768], WC: [27058,28595,28761,26712,25551], ZA: [117472,118816,115952,111529,107131] },
+    "Assault with the intent to inflict grievous bodily harm": { EC: [22893,24244,24872,25206,25303], FS: [10930,12033,13086,13217,12718], GP: [37687,38178,39682,37335,34703], KZN: [26447,26479,29332,32123,31426], LP: [12189,13215,13093,12648,11513], MP: [10578,10758,11973,12180,11266], NW: [13019,14388,16153,16230,15822], NC: [7015,6803,7485,7757,7354], WC: [21902,23460,23858,23876,23361], ZA: [162660,169558,179534,180572,173466] },
+    "Sexual offences": { EC: [8487,8361,8255,7927,7878], FS: [3411,3442,3664,3700,3436], GP: [11235,11160,10690,10593,9973], KZN: [9595,10160,9980,10277,10168], LP: [4314,4715,4810,4642,4710], MP: [3579,3321,3338,3569,3634], NW: [3707,3888,4083,3817,3617], NC: [1291,1531,1569,1501,1401], WC: [7034,7310,7047,6730,6737], ZA: [52653,53888,53436,52756,51554] },
+    "Rape": { EC: [7032,6883,6902,6517,6452], FS: [2594,2688,2869,2893,2648], GP: [8716,8811,8504,8434,7852], KZN: [7902,8468,8145,8351,8187], LP: [3631,4054,4085,3910,3933], MP: [3039,2795,2811,2980,2962], NW: [3073,3206,3378,3170,2982], NC: [933,1096,1131,1082,998], WC: [4775,5036,4806,4654,4585], ZA: [41695,43037,42631,41991,40599] },
+    "Drug-related crime": { EC: [9550,11155,10518,11532,14115], FS: [4144,5607,6120,7328,8245], GP: [29564,34947,38090,42284,46056], KZN: [19945,23028,23105,22840,26253], LP: [5500,6830,8080,9558,10501], MP: [4662,4988,4742,4791,4646], NW: [4702,5898,7056,8307,9264], NC: [1968,2577,2946,3023,3354], WC: [60199,67022,72381,83844,101774], ZA: [140234,162052,173038,193507,224208] },
+    "Crime detected as a result of police action": { EC: [14757,16184,16831,19078,25229], FS: [7756,9816,11469,13704,15562], GP: [52573,59348,68003,74913,85862], KZN: [30654,32189,37669,37840,46191], LP: [11747,11967,15148,18676,20100], MP: [7647,7262,7865,8058,9147], NW: [8483,10210,12673,14946,17488], NC: [2487,2901,3443,3523,4022], WC: [68592,79106,84667,96701,115726], ZA: [204696,228983,257768,287439,339327] },
+    "Contact sexual offences": { EC: [120,110,85,83,72], FS: [91,97,72,94,95], GP: [236,164,157,155,144], KZN: [139,140,88,105,107], LP: [47,41,50,54,51], MP: [73,47,34,52,42], NW: [85,47,48,57,55], NC: [47,38,26,31,31], WC: [248,190,201,205,192], ZA: [1086,874,761,836,789] },
+    "Contact crime (Crimes against the person)": { EC: [66519,71191,72029,71000,67540], FS: [36277,39829,42325,42405,39948], GP: [170660,181837,185721,173657,163046], KZN: [103083,109916,113612,117184,112528], LP: [37656,42142,41966,39991,37027], MP: [35990,36565,38818,37437,34073], NW: [36666,40642,45460,44861,43160], NC: [16746,18830,20016,20109,19332], WC: [101528,112707,118448,117492,114205], ZA: [605125,653659,678395,664136,630859] }
+  };
 
   const TYPES = [];
-  CATEGORIES.forEach((c) => c.types.forEach(([id, name, base]) => TYPES.push({ id, name, base, category: c.id })));
+  CATEGORIES.forEach((c) => c.types.forEach(([id, name, saps]) => {
+    if (!COUNTS[saps]) throw new Error('Missing SAPS series: ' + saps);
+    TYPES.push({ id, name, saps, category: c.id });
+  }));
+  const sapsOf = {};
+  TYPES.forEach((t) => { sapsOf[t.id] = t.saps; });
 
-  // Seeded RNG so the sample never changes between visits.
-  function mulberry32(a) {
-    return function () {
-      a |= 0; a = (a + 0x6d2b79f5) | 0;
-      let t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-
-  function buildSample() {
-    const rnd = mulberry32(20261215);
-    const counts = {}; // counts[typeId][provId][periodIndex]
-    TYPES.forEach((t) => {
-      const slope = (rnd() - 0.5) * 0.06;
-      const lockdownHit = t.category === 'police-action' ? 0.7 : (t.id === 'murder' ? 0.92 : 0.8);
-      counts[t.id] = {};
-      PROVINCES.forEach((p) => {
-        const mult = 0.55 + rnd() * 1.05;
-        counts[t.id][p.id] = PERIODS.map((_, i) => {
-          const pop = POP[p.id] * Math.pow(1.013, i - 7);
-          let v = t.base * mult * pop * 10 * Math.pow(1 + slope, i);
-          if (i === 5) v *= lockdownHit; // 2020/21 dip in the sample
-          v *= 0.95 + rnd() * 0.1;
-          return Math.round(v);
-        });
-      });
-    });
-    return counts;
-  }
-
-  const counts = buildSample();
-
-  function population(provId, periodIdx) {
-    if (provId === 'ZA') return PROVINCES.reduce((s, p) => s + population(p.id, periodIdx), 0);
-    return POP[provId] * Math.pow(1.013, periodIdx - 7) * 1e6;
-  }
-
-  function count(typeId, provId, periodIdx) {
-    if (provId === 'ZA') return PROVINCES.reduce((s, p) => s + counts[typeId][p.id][periodIdx], 0);
-    return counts[typeId][provId][periodIdx];
-  }
-
-  function rate(typeId, provId, periodIdx) {
-    return (count(typeId, provId, periodIdx) / population(provId, periodIdx)) * 1e5;
-  }
+  const population = (provId) => POP[provId];
+  const count = (typeId, provId, periodIdx) => COUNTS[sapsOf[typeId]][provId][periodIdx];
+  const rate = (typeId, provId, periodIdx) => (count(typeId, provId, periodIdx) / POP[provId]) * 1e5;
 
   window.CW_DATA = { SAMPLE, PROVINCES, CATEGORIES, PERIODS, TYPES, count, rate, population };
 })();
