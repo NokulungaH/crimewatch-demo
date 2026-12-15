@@ -499,6 +499,14 @@
     });
   }
 
+  /* ---------- Home masthead artwork: province outlines ---------- */
+  function renderHeroArt() {
+    const G = window.CW_GEO;
+    if (!G) return;
+    $('hero-art').innerHTML = `<svg viewBox="${G.viewBox}" preserveAspectRatio="xMidYMid meet">` +
+      D.PROVINCES.map((pr) => `<path d="${G.provinces[pr.id]}"/>`).join('') + '</svg>';
+  }
+
   /* ---------- Render (only what this page has) ---------- */
   function renderAll() {
     if ($('hero-kpis')) renderKpis();
@@ -513,6 +521,7 @@
   renderAll();
   if ($('report-preview')) renderReport();
   if ($('glance')) renderGlance();
+  if ($('hero-art')) renderHeroArt();
 
   let rt;
   window.addEventListener('resize', () => {

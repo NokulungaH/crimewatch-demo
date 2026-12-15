@@ -10,8 +10,8 @@ before making changes.
 - **Industry / what they do:** Public-safety information explorer: makes South African Police Service (SAPS) published crime statistics easy to explore, compare and download
 - **Location / service area:** South Africa (national + 9 provinces)
 - **Phone / email to display:** none found; CTA uses a clearly marked `[Contact email placeholder]` mailto
-- **Brand colors:** none published; chosen palette: ink navy `#0e2233`, primary blue `#1757ac`, signal amber `#f2a600`; charts use the validated data-viz reference palette (light + dark steps in `css/styles.css`)
-- **Tone:** civic, calm, factual, trustworthy; no fear-mongering
+- **Brand colors:** none published; chosen palette (sober, newsroom-like): ink `#0b121c` mastheads/footer, slate `#1d3557` buttons/links, brass accent `#b8913f` (`#d9b86a` on dark), cool greys. Headings Source Serif 4, body Inter. Charts use the validated data-viz reference palette (light + dark steps in `css/styles.css`)
+- **Tone:** serious, factual, trustworthy; no alarmism, no playful flourishes
 - **Key goal of the site:** let people explore SAPS crime stats (by province, category, period), see trends and download reports
 - **Data:** `js/data.js` holds OFFICIAL SAPS figures: the four 2025/26 quarterly "WEB" Excel releases (sheet "RAW Data", Province + National rows) summed into financial years 2021/22 to 2025/26, 44 crime series. Provinces were checked to sum exactly to national. Earlier years are as restated in those releases. Rates use Stats SA Census 2022 population (fixed base). To add a year: take the next year's four quarterly workbooks from saps.gov.za/services/crimestats.php and repeat the sum.
 - **Pages:** index (home), explore, provinces, trends, compare, reports, about, 404. Every page has the same header, drawer menu (hamburger at all widths, `js/main.js`) and footer. When changing those, change them on ALL pages. `js/app.js` renders only the sections a page contains and keeps filter choices across pages (localStorage `cw-filters`). `404.html` has `<base href="/crimewatch-demo/">`, so update it if the repo or domain changes. Asset URLs carry `?v=N`: bump N whenever CSS/JS change.
